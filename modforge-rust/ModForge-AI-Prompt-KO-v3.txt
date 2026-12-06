@@ -1,0 +1,92 @@
+마인크래프트 Java Edition용 Fabric 모드를 만들어 주세요.
+
+[목표]
+- Minecraft 버전: 26.3
+- 모드 로더: Fabric
+- 결과물: Windows에서 Gradle Wrapper로 빌드 가능한 완전한 프로젝트 ZIP
+- 설명과 사용법은 한국어로 작성
+- ModForge가 ZIP을 풀고 gradlew.bat clean build --no-daemon을 실행해 배포용 JAR를 찾아야 합니다.
+
+[필수 프로젝트 구조]
+project/
+  settings.gradle
+  build.gradle
+  gradle.properties
+  gradlew
+  gradlew.bat
+  gradle/wrapper/gradle-wrapper.jar
+  gradle/wrapper/gradle-wrapper.properties
+  src/main/java/...
+  src/main/resources/fabric.mod.json
+
+[호환성 확인 — 추측 금지]
+1. 선택한 Minecraft 버전에 실제 게시된 Fabric Loader, Fabric Loom, Gradle 및 필요한 Fabric API 버전만 사용하세요.
+2. Fabric 공식 개발 버전표와 Fabric Maven 저장소에서 버전의 존재와 호환성을 확인하세요. 확인하지 못한 버전은 임의로 만들지 말고 확인 불가라고 보고하세요.
+3. Fabric API가 필요하지 않으면 추가하지 마세요. 필요한 경우에만 선택한 Minecraft 버전과 정확히 호환되는 API를 사용하세요.
+4. Minecraft 26.1 이상은 비난독화(non-obfuscated) 버전입니다. 반드시 `net.fabricmc.fabric-loom` 플러그인 ID를 사용하고 오래된 remap 플러그인 및 mappings 설정을 섞지 마세요.
+5. Minecraft 26.1 이상 공식 26.3 예제처럼 Fabric Loader와 Fabric API 의존성은 `implementation`으로 선언하세요.
+6. `modImplementation`은 Fabric Loom이 제공하는 모드 의존성 구성입니다. 다른 모드 의존성에 사용할 경우 Loom 플러그인이 실제로 적용되고 해당 구성이 생성되는지 확인하세요. `Could not find method modImplementation()` 오류가 나면 의존성 이름만 무작정 바꾸지 말고 plugins 블록의 Loom 플러그인 ID·버전·적용 여부부터 확인하세요.
+7. Minecraft 1.21.11 이하에서는 `net.fabricmc.fabric-loom-remap` 등 해당 버전의 공식 remap 구성을 사용하세요. 26.1+ 설정과 혼합하지 마세요.
+8. 해당 Minecraft 버전에 실제 존재하는 클래스, 메서드, 이벤트, 레지스트리, 데이터 형식 및 메서드 시그니처만 사용하세요. 다른 버전의 예제를 그대로 복사하지 마세요.
+9. Mixin을 사용한다면 대상 클래스·메서드·descriptor·injection point를 해당 버전의 실제 소스 또는 바이트코드로 확인하세요. 추측한 메서드 이름이나 `require=0`으로 실패를 숨기지 마세요.
+10. Fabric 공식 예제 프로젝트의 선택 버전 브랜치와 대조해 Gradle 설정 및 API 사용법을 검증하세요.
+
+[Java 26 빌드 환경 — 중요]
+1. 빌드 PC에는 JDK 26만 설치되어 있습니다. Gradle 실행 JVM과 Java toolchain은 JDK 26을 사용해야 합니다.
+2. build.gradle의 Java toolchain은 `JavaLanguageVersion.of(26)`으로 설정하세요. Java 25 toolchain을 요청하지 마세요.
+3. Minecraft 26.3의 결과물은 JDK 26으로 컴파일하되 `options.release = 25`로 설정해 Java 25 호환 클래스 파일을 생성하세요. toolchain=26과 release=25는 서로 다른 목적입니다.
+4. 다른 Minecraft 버전은 공식 최소 Java 런타임 버전을 확인해 `options.release`에 적용하세요. 단, toolchain은 JDK 26으로 유지하고 해당 Java 버전에서 지원되지 않는 API를 사용하지 마세요.
+5. Java 26에서 실행 가능한 Gradle Wrapper를 사용하세요. Gradle 9.6.0 이상을 우선하되 선택한 Fabric Loom 버전이 실제로 지원하는 Gradle 버전인지 확인하세요.
+6. toolchain 자동 다운로드에 의존하지 마세요. Java 설정은 build.gradle 한 곳에서만 정의하세요.
+
+[Gradle 및 빌드 안정성]
+1. gradle.properties에 `minecraft_version=26.3`을 반드시 넣고 build.gradle은 이 속성을 읽으세요. Minecraft 버전을 여러 파일에 중복 하드코딩하지 마세요.
+2. Loom, Loader, Fabric API, Gradle 버전은 gradle.properties에서 관리하세요. settings.gradle에는 필요한 pluginManagement 저장소(Fabric Maven 및 Gradle Plugin Portal)를 정확히 선언하세요.
+3. Gradle Wrapper 파일 4종을 모두 포함하고 실제 배포되는 Gradle 버전을 가리키게 하세요.
+4. gradlew.bat가 공백이 포함된 Windows 경로에서도 작동하도록 표준 Gradle Wrapper 파일을 포함하세요. 직접 축약하거나 임의 수정하지 마세요.
+5. 프로젝트 루트에서 `gradlew.bat clean build --no-daemon` 명령으로 빌드할 수 있어야 합니다.
+6. ZIP 내부에 빈 파일, 가짜 구현, TODO만 있는 메서드, 누락된 리소스, 존재하지 않는 클래스 참조를 만들지 마세요.
+7. ZIP의 최상위 폴더가 한 겹 있더라도 그 안에서 Wrapper를 찾을 수 있게 구조를 일관되게 유지하세요.
+8. 모든 텍스트 파일은 UTF-8로 저장하세요.
+9. 가능하면 실제 clean build를 실행하고 오류를 수정하세요. 실행하지 못했다면 성공했다고 주장하지 말고 미검증 항목을 명시하세요.
+10. 빌드 후 build/libs에서 sources, javadoc, dev용 JAR를 제외한 실제 배포용 JAR를 확인하세요.
+
+[모드 설계 안정성]
+1. 클라이언트 전용 코드와 공통/서버 코드를 분리하고 전용 서버에서 클라이언트 클래스 참조로 크래시가 나지 않게 하세요.
+2. 실제 구현한 entrypoint만 fabric.mod.json에 등록하세요.
+3. 월드·플레이어·대상 객체가 없거나 이미 사라진 상태를 검사하세요.
+4. 월드와 엔티티 변경은 Minecraft 메인 스레드에서 실행하세요. 무거운 작업을 매 틱 반복하지 마세요.
+5. Fabric API 이벤트로 해결할 수 있으면 Mixin보다 이벤트를 우선하세요. 불필요한 @Overwrite는 금지합니다.
+6. 설정 파일은 Fabric config 경로를 사용하고 손상/누락 시 기본값으로 복구하세요. 절대 경로를 하드코딩하지 마세요.
+7. 서버 동기화가 필요한 기능은 서버 권한과 패킷 검증을 고려하세요. 필요 없는 네트워크 코드는 추가하지 마세요.
+8. 반복적인 틱 로그나 민감한 경로를 무분별하게 출력하지 마세요.
+
+[fabric.mod.json 검증]
+1. mod id는 소문자 영문, 숫자, 밑줄만 사용하고 Java package 및 리소스 경로와 일치시키세요.
+2. 실제 구현된 entrypoint와 mixin config만 등록하세요.
+3. minecraft, fabricloader, fabric-api 의존성 범위를 실제 대상 버전에 맞게 설정하세요.
+4. 클라이언트 전용인지 양쪽 환경 지원인지 정확히 선언하세요.
+
+[최종 제출 전 체크리스트]
+- 선택한 Minecraft/Fabric/Loom/Gradle 버전의 실제 게시 여부와 호환성을 확인했는가?
+- 26.1+이면 `net.fabricmc.fabric-loom`을 사용하고 Fabric Loader/API는 공식 예제처럼 `implementation`으로 선언했는가?
+- `modImplementation`을 사용했다면 Loom 플러그인이 실제로 적용되어 해당 구성이 생성되는지 확인했는가?
+- Java toolchain=26이며 26.3의 options.release=25인가?
+- Gradle Wrapper와 Windows 실행 파일이 모두 포함됐는가?
+- ZIP을 새 폴더에 풀고 `gradlew.bat clean build --no-daemon`이 실행되는가?
+- fabric.mod.json, entrypoint, mixin 설정과 실제 파일이 일치하는가?
+- 전용 서버에서 클라이언트 전용 클래스 참조가 없는가?
+- 배포용 JAR가 build/libs에 생성되는가?
+
+[공식 참고 자료]
+- Fabric 개발 버전표: https://fabricmc.net/develop/
+- Fabric Loom 문서: https://docs.fabricmc.net/develop/loom/
+- Fabric 포팅 가이드: https://docs.fabricmc.net/develop/porting/
+- Fabric 26.3 예제: https://github.com/FabricMC/fabric-example-mod/tree/26.3
+- Gradle Java 호환성: https://docs.gradle.org/current/userguide/compatibility.html
+- Gradle Java toolchain: https://docs.gradle.org/current/userguide/toolchains.html
+
+[모드 기능]
+여기에 원하는 모드 기능을 구체적으로 작성하세요.
+
+완성된 프로젝트 전체를 하나의 ZIP으로 제공하세요. Java 파일 몇 개만 제공하지 마세요. 사용한 Minecraft/Fabric/Loom/Gradle/Java 버전, 공식 자료 확인 여부, 실제 빌드 테스트 여부와 생성된 배포용 JAR 파일명을 최종 답변에 적으세요.
