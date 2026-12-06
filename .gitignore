@@ -1,0 +1,28 @@
+# Rust build output
+/target/
+**/target/
+
+# ModForge output (JARs copied next to the imported ZIP)
+ModForge-output/
+
+# Temporary / backup files
+*.rs.bk
+*.pdb
+*.tmp
+*.log
+
+# IDE / editor
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets (never commit)
+.env
+*.key
+*.pem
